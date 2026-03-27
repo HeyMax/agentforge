@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentForge Dashboard</title>
+<style>
+:root {
+  --bg: #0f172a; --bg2: #1e293b; --bg3: #334155;
+  --text: #e2e8f0; --text2: #94a3b8; --text3: #64748b;
+  --accent: #3b82f6; --accent2: #60a5fa;
+  --green: #22c55e; --red: #ef4444; --yellow: #eab308; --purple: #a855f7;
+  --border: #334155;
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+a { color: var(--accent2); text-decoration: none; }
+
+/* Layout */
+.app { display: flex; min-height: 100vh; }
+.sidebar { width: 220px; background: var(--bg2); border-right: 1px solid var(--border); padding: 20px 0; flex-shrink: 0; }
+.sidebar .logo { padding: 0 20px 20px; font-size: 18px; font-weight: 700; color: var(--accent2); border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.sidebar .logo span { color: var(--text3); font-size: 12px; font-weight: 400; display: block; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; cursor: pointer; color: var(--text2); transition: all 0.15s; font-size: 14px; }
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { color: var(--accent2); background: rgba(59,130,246,0.1); border-right: 2px solid var(--accent); }
+.main { flex: 1; padding: 24px; overflow-y: auto; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* Cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.card .label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+.card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+.card .value.green { color: var(--green); }
+.card .value.blue { color: var(--accent2); }
+.card .value.yellow { color: var(--yellow); }
+.card .value.purple { color: var(--purple); }
+
+/* Tables */
+.table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
+.table-wrap h3 { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--text2); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 10px 20px; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); }
+td { padding: 10px 20px; font-size: 13px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover { background: rgba(255,255,255,0.02); }
+
+/* Tags */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin: 1px 2px; }
+.tag-blue { background: rgba(59,130,246,0.2); color: var(--accent2); }
+.tag-green { background: rgba(34,197,94,0.2); color: var(--green); }
+.tag-red { background: rgba(239,68,68,0.2); color: var(--red); }
+.tag-yellow { background: rgba(234,179,8,0.2); color: var(--yellow); }
+.tag-purple { background: rgba(168,85,247,0.2); color: var(--purple); }
+
+/* Buttons */
+.btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); cursor: pointer; font-size: 13px; transition: all 0.15s; }
+.btn:hover { background: var(--accent); border-color: var(--accent); }
+.btn-green { background: rgba(34,197,94,0.2); border-color: var(--green); color: var(--green); }
+.btn-green:hover { background: var(--green); color: #fff; }
+.btn-red { background: rgba(239,68,68,0.2); border-color: var(--red); color: var(--red); }
+.btn-red:hover { background: var(--red); color: #fff; }
+.btn-sm { padding: 3px 10px; font-size: 12px; }
+
+/* Section header */
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.section-header h2 { font-size: 20px; font-weight: 600; }
+
+/* Event stream */
+.event-stream { max-height: 300px; overflow-y: auto; }
+.event-item { padding: 8px 20px; font-size: 12px; font-family: monospace; border-bottom: 1px solid var(--border); display: flex; gap: 12px; }
+.event-item .time { color: var(--text3); min-width: 80px; }
+.event-item .type { min-width: 140px; }
+
+/* Modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.active { display: flex; }
+.modal { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; min-width: 400px; max-width: 600px; }
+.modal h3 { margin-bottom: 16px; }
+.modal input, .modal textarea, .modal select { width: 100%; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; margin-bottom: 12px; }
+.modal textarea { min-height: 80px; font-family: monospace; }
+.modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+
+/* Detail panel */
+.detail-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; }
+.detail-panel h3 { margin-bottom: 12px; }
+.detail-panel pre { background: var(--bg); padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; max-height: 200px; overflow-y: auto; }
+
+/* Permission matrix */
+.perm-matrix td { text-align: center; }
+.perm-cell { width: 20px; height: 20px; border-radius: 4px; display: inline-block; }
+.perm-yes { background: var(--green); }
+.perm-no { background: var(--bg3); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .cards { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">AgentForge<span>Enterprise Dashboard</span></div>
+    <div class="nav-item active" data-page="overview">Dashboard</div>
+    <div class="nav-item" data-page="knowledge">Knowledge</div>
+    <div class="nav-item" data-page="permissions">Permissions</div>
+    <div class="nav-item" data-page="approvals">Approvals</div>
+    <div class="nav-item" data-page="audit">Audit Log</div>
+    <div class="nav-item" data-page="agents">Agents</div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="main">
+
+    <!-- Overview Page -->
+    <div id="page-overview" class="page active">
+      <div class="section-header"><h2>System Overview</h2><button class="btn" onclick="refreshAll()">Refresh</button></div>
+      <div class="cards">
+        <div class="card"><div class="label">Knowledge Sources</div><div class="value blue" id="stat-sources">-</div></div>
+        <div class="card"><div class="label">Active Agents</div><div class="value green" id="stat-agents">-</div></div>
+        <div class="card"><div class="label">Pending Approvals</div><div class="value yellow" id="stat-approvals">-</div></div>
+        <div class="card"><div class="label">Audit Events</div><div class="value purple" id="stat-audit">-</div></div>
+      </div>
+      <div class="table-wrap">
+        <h3>Recent Audit Events</h3>
+        <div class="event-stream" id="event-stream"></div>
+      </div>
+    </div>
+
+    <!-- Knowledge Page -->
+    <div id="page-knowledge" class="page">
+      <div class="section-header"><h2>Knowledge Sources</h2><button class="btn" onclick="showAddSource()">+ Add Source</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Type</th><th>Tags</th><th>Version</th><th>Updated</th><th>Actions</th></tr></thead>
+          <tbody id="sources-table"></tbody>
+        </table>
+      </div>
+      <div id="source-detail" class="detail-panel" style="display:none">
+        <h3 id="source-detail-name"></h3>
+        <p style="color:var(--text3);margin-bottom:12px" id="source-detail-meta"></p>
+        <h4 style="margin-bottom:8px;font-size:13px;color:var(--text2)">Content</h4>
+        <pre id="source-detail-content"></pre>
+        <h4 style="margin:12px 0 8px;font-size:13px;color:var(--text2)">Version History</h4>
+        <div id="source-detail-versions"></div>
+      </div>
+    </div>
+
+    <!-- Permissions Page -->
+    <div id="page-permissions" class="page">
+      <div class="section-header"><h2>Permission Policies</h2><button class="btn" onclick="showAddRole()">+ Add Role</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Role</th><th>Allowed Tags</th><th>Permissions</th><th>Denied Tags</th></tr></thead>
+          <tbody id="policies-table"></tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <h3>Access Denials (from Audit)</h3>
+        <table>
+          <thead><tr><th>Time</th><th>Actor</th><th>Target</th><th>Result</th></tr></thead>
+          <tbody id="denials-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Approvals Page -->
+    <div id="page-approvals" class="page">
+      <div class="section-header"><h2>Approval Center</h2></div>
+      <div class="table-wrap">
+        <h3>Pending Approvals</h3>
+        <table>
+          <thead><tr><th>Action</th><th>Agent</th><th>Context</th><th>Created</th><th>Decision</th></tr></thead>
+          <tbody id="approvals-pending-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Audit Page -->
+    <div id="page-audit" class="page">
+      <div class="section-header"><h2>Audit Log</h2>
+        <select id="audit-filter" onchange="loadAudit()" style="padding:6px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px">
+          <option value="">All Events</option>
+          <option value="knowledge_access">Knowledge Access</option>
+          <option value="permission_denied">Permission Denied</option>
+          <option value="approval_requested">Approval Requested</option>
+          <option value="approval_decided">Approval Decided</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Type</th><th>Actor</th><th>Action</th><th>Target</th><th>Result</th></tr></thead>
+          <tbody id="audit-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Agents Page -->
+    <div id="page-agents" class="page">
+      <div class="section-header"><h2>Registered Agents</h2><button class="btn" onclick="showAddAgent()">+ Register Agent</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Role</th><th>Agent ID</th><th>Actions</th></tr></thead>
+          <tbody id="agents-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Source Modal -->
+<div class="modal-overlay" id="modal-source">
+  <div class="modal">
+    <h3>Add Knowledge Source</h3>
+    <label style="font-size:12px;color:var(--text3)">Name</label>
+    <input id="src-name" placeholder="Product Catalog">
+    <label style="font-size:12px;color:var(--text3)">Type</label>
+    <select id="src-type"><option>document</option><option>api</option><option>database</option><option>custom</option></select>
+    <label style="font-size:12px;color:var(--text3)">Tags (comma-separated)</label>
+    <input id="src-tags" placeholder="product, sales">
+    <label style="font-size:12px;color:var(--text3)">Content (JSON)</label>
+    <textarea id="src-content">{"key": "value"}</textarea>
+    <div class="actions">
+      <button class="btn" onclick="closeModal('modal-source')">Cancel</button>
+      <button class="btn btn-green" onclick="addSource()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Agent Modal -->
+<div class="modal-overlay" id="modal-agent">
+  <div class="modal">
+    <h3>Register Agent</h3>
+    <label style="font-size:12px;color:var(--text3)">Name</label>
+    <input id="agent-name" placeholder="Sales Bot">
+    <label style="font-size:12px;color:var(--text3)">Role</label>
+    <input id="agent-role" placeholder="sales">
+    <div class="actions">
+      <button class="btn" onclick="closeModal('modal-agent')">Cancel</button>
+      <button class="btn btn-green" onclick="addAgent()">Register</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Role Modal -->
+<div class="modal-overlay" id="modal-role">
+  <div class="modal">
+    <h3>Add Role</h3>
+    <label style="font-size:12px;color:var(--text3)">Role Name</label>
+    <input id="role-name" placeholder="sales">
+    <label style="font-size:12px;color:var(--text3)">Allowed Tags (comma-separated)</label>
+    <input id="role-allowed" placeholder="product, sales">
+    <label style="font-size:12px;color:var(--text3)">Denied Tags (comma-separated)</label>
+    <input id="role-denied" placeholder="financial, secret">
+    <label style="font-size:12px;color:var(--text3)">Permissions</label>
+    <select id="role-perms" multiple style="height:60px"><option selected>read</option><option>write</option><option>admin</option></select>
+    <div class="actions">
+      <button class="btn" onclick="closeModal('modal-role')">Cancel</button>
+      <button class="btn btn-green" onclick="addRole()">Add Role</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1';
+
+// ─── Navigation ───
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('page-' + item.dataset.page).classList.add('active');
+    loadPage(item.dataset.page);
+  });
+});
+
+function loadPage(page) {
+  const loaders = { overview: loadOverview, knowledge: loadSources, permissions: loadPolicies, approvals: loadApprovals, audit: loadAudit, agents: loadAgents };
+  if (loaders[page]) loaders[page]();
+}
+
+// ─── API Helpers ───
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json();
+}
+
+// ─── Overview ───
+async function loadOverview() {
+  const stats = await api('/stats');
+  document.getElementById('stat-sources').textContent = stats.registry?.total_sources ?? 0;
+  document.getElementById('stat-agents').textContent = stats.agents_count ?? 0;
+  document.getElementById('stat-approvals').textContent = stats.pending_approvals ?? 0;
+  const auditTotal = Object.values(stats.audit_counts || {}).reduce((a, b) => a + b, 0);
+  document.getElementById('stat-audit').textContent = auditTotal;
+
+  const events = await api('/audit?limit=20');
+  const stream = document.getElementById('event-stream');
+  stream.innerHTML = events.length === 0 ? '<div class="event-item"><span style="color:var(--text3)">No events yet. Register sources and agents to generate activity.</span></div>' : '';
+  events.reverse().forEach(e => {
+    const typeColor = e.event_type.includes('denied') ? 'tag-red' : e.event_type.includes('approval') ? 'tag-yellow' : 'tag-blue';
+    stream.innerHTML += `<div class="event-item"><span class="time">${fmtTime(e.timestamp)}</span><span class="type"><span class="tag ${typeColor}">${e.event_type}</span></span><span>${e.actor}</span><span style="color:var(--text3)">${e.action} &rarr; ${e.target}</span></div>`;
+  });
+}
+
+// ─── Knowledge Sources ───
+async function loadSources() {
+  const sources = await api('/sources');
+  const tb = document.getElementById('sources-table');
+  tb.innerHTML = sources.length === 0 ? '<tr><td colspan="6" style="text-align:center;color:var(--text3)">No knowledge sources registered yet.</td></tr>' : '';
+  sources.forEach(s => {
+    const tags = s.tags.map(t => `<span class="tag tag-blue">${t}</span>`).join('');
+    tb.innerHTML += `<tr>
+      <td><strong>${s.name}</strong></td>
+      <td><span class="tag tag-purple">${s.source_type}</span></td>
+      <td>${tags}</td>
+      <td>v${s.version}</td>
+      <td style="color:var(--text3)">${fmtTime(s.updated_at)}</td>
+      <td><button class="btn btn-sm" onclick="viewSource('${s.source_id}')">View</button> <button class="btn btn-sm btn-red" onclick="deleteSource('${s.source_id}')">Del</button></td>
+    </tr>`;
+  });
+}
+
+async function viewSource(id) {
+  const s = await api('/sources/' + id);
+  const versions = await api('/sources/' + id + '/versions');
+  document.getElementById('source-detail').style.display = 'block';
+  document.getElementById('source-detail-name').textContent = s.name;
+  document.getElementById('source-detail-meta').textContent = `Type: ${s.source_type} | Tags: ${s.tags.join(', ')} | Version: ${s.version}`;
+  document.getElementById('source-detail-content').textContent = JSON.stringify(s.content, null, 2);
+  const vhtml = versions.map(v => `<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)"><span class="tag tag-blue">v${v.version}</span> ${v.change_summary || 'No summary'} <span style="color:var(--text3)">${fmtTime(v.timestamp)}</span></div>`).join('');
+  document.getElementById('source-detail-versions').innerHTML = vhtml;
+}
+
+async function deleteSource(id) {
+  if (!confirm('Delete this knowledge source?')) return;
+  await api('/sources/' + id, { method: 'DELETE' });
+  loadSources();
+}
+
+function showAddSource() { document.getElementById('modal-source').classList.add('active'); }
+async function addSource() {
+  const tags = document.getElementById('src-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+  let content;
+  try { content = JSON.parse(document.getElementById('src-content').value); } catch { content = document.getElementById('src-content').value; }
+  await api('/sources', { method: 'POST', body: JSON.stringify({ name: document.getElementById('src-name').value, source_type: document.getElementById('src-type').value, tags, content }) });
+  closeModal('modal-source');
+  loadSources();
+}
+
+// ─── Permissions ───
+let currentPolicy = null;
+async function loadPolicies() {
+  currentPolicy = await api('/policies');
+  const tb = document.getElementById('policies-table');
+  const roles = Object.entries(currentPolicy.roles || {});
+  tb.innerHTML = roles.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:var(--text3)">No roles configured yet.</td></tr>' : '';
+  roles.forEach(([role, rule]) => {
+    const allowed = rule.allowed_tags.map(t => `<span class="tag tag-green">${t}</span>`).join('');
+    const denied = rule.denied_tags.map(t => `<span class="tag tag-red">${t}</span>`).join('') || '<span style="color:var(--text3)">none</span>';
+    const perms = rule.permissions.map(p => `<span class="tag tag-blue">${p}</span>`).join('');
+    tb.innerHTML += `<tr><td><strong>${role}</strong></td><td>${allowed}</td><td>${perms}</td><td>${denied}</td></tr>`;
+  });
+
+  // Load denials
+  const denials = await api('/audit?event_type=permission_denied&limit=20');
+  const dt = document.getElementById('denials-table');
+  dt.innerHTML = denials.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:var(--text3)">No denials recorded.</td></tr>' : '';
+  denials.forEach(e => {
+    dt.innerHTML += `<tr><td style="color:var(--text3)">${fmtTime(e.timestamp)}</td><td>${e.actor}</td><td>${e.target}</td><td><span class="tag tag-red">${e.result}</span></td></tr>`;
+  });
+}
+
+function showAddRole() { document.getElementById('modal-role').classList.add('active'); }
+async function addRole() {
+  const name = document.getElementById('role-name').value;
+  const allowed = document.getElementById('role-allowed').value.split(',').map(t => t.trim()).filter(Boolean);
+  const denied = document.getElementById('role-denied').value.split(',').map(t => t.trim()).filter(Boolean);
+  const perms = Array.from(document.getElementById('role-perms').selectedOptions).map(o => o.value);
+  if (!currentPolicy) currentPolicy = await api('/policies');
+  currentPolicy.roles[name] = { allowed_tags: allowed, denied_tags: denied, permissions: perms };
+  await api('/policies', { method: 'PUT', body: JSON.stringify(currentPolicy) });
+  closeModal('modal-role');
+  loadPolicies();
+}
+
+// ─── Approvals ───
+async function loadApprovals() {
+  const pending = await api('/approvals/pending');
+  const tb = document.getElementById('approvals-pending-table');
+  tb.innerHTML = pending.length === 0 ? '<tr><td colspan="5" style="text-align:center;color:var(--text3)">No pending approvals.</td></tr>' : '';
+  pending.forEach(a => {
+    const ctx = Object.entries(a.context || {}).map(([k,v]) => `${k}=${v}`).join(', ') || '-';
+    tb.innerHTML += `<tr>
+      <td>${a.action_description}</td>
+      <td>${a.agent_id.substring(0,8)}...</td>
+      <td style="font-size:12px;color:var(--text3)">${ctx}</td>
+      <td style="color:var(--text3)">${fmtTime(a.created_at)}</td>
+      <td>
+        <button class="btn btn-sm btn-green" onclick="decideApproval('${a.request_id}', true)">Approve</button>
+        <button class="btn btn-sm btn-red" onclick="decideApproval('${a.request_id}', false)">Reject</button>
+      </td>
+    </tr>`;
+  });
+}
+
+async function decideApproval(id, approved) {
+  const approver = prompt('Approver name:');
+  if (!approver) return;
+  const reason = approved ? 'Approved via dashboard' : (prompt('Rejection reason:') || 'Rejected');
+  await api('/approvals/' + id, { method: 'PUT', body: JSON.stringify({ approved, approver, reason }) });
+  loadApprovals();
+}
+
+// ─── Audit ───
+async function loadAudit() {
+  const filter = document.getElementById('audit-filter')?.value || '';
+  const query = filter ? `?event_type=${filter}&limit=100` : '?limit=100';
+  const events = await api('/audit' + query);
+  const tb = document.getElementById('audit-table');
+  tb.innerHTML = events.length === 0 ? '<tr><td colspan="6" style="text-align:center;color:var(--text3)">No audit events.</td></tr>' : '';
+  events.forEach(e => {
+    const typeColor = e.event_type.includes('denied') ? 'tag-red' : e.event_type.includes('approval') ? 'tag-yellow' : 'tag-blue';
+    const resultColor = e.result === 'denied' ? 'tag-red' : e.result === 'allowed' ? 'tag-green' : 'tag-blue';
+    tb.innerHTML += `<tr>
+      <td style="color:var(--text3);font-size:12px">${fmtTime(e.timestamp)}</td>
+      <td><span class="tag ${typeColor}">${e.event_type}</span></td>
+      <td>${e.actor}</td>
+      <td>${e.action}</td>
+      <td>${e.target}</td>
+      <td><span class="tag ${resultColor}">${e.result}</span></td>
+    </tr>`;
+  });
+}
+
+// ─── Agents ───
+async function loadAgents() {
+  const agents = await api('/agents');
+  const tb = document.getElementById('agents-table');
+  tb.innerHTML = agents.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:var(--text3)">No agents registered.</td></tr>' : '';
+  agents.forEach(a => {
+    tb.innerHTML += `<tr>
+      <td><strong>${a.name}</strong></td>
+      <td><span class="tag tag-purple">${a.role}</span></td>
+      <td style="font-size:12px;color:var(--text3);font-family:monospace">${a.agent_id}</td>
+      <td><button class="btn btn-sm" onclick="testQuery('${a.agent_id}')">Test Query</button></td>
+    </tr>`;
+  });
+}
+
+function showAddAgent() { document.getElementById('modal-agent').classList.add('active'); }
+async function addAgent() {
+  await api('/agents', { method: 'POST', body: JSON.stringify({ name: document.getElementById('agent-name').value, role: document.getElementById('agent-role').value }) });
+  closeModal('modal-agent');
+  loadAgents();
+}
+
+async function testQuery(agentId) {
+  const tags = prompt('Tags to query (comma-separated):');
+  if (!tags) return;
+  const tagList = tags.split(',').map(t => t.trim()).filter(Boolean);
+  const results = await api(`/agents/${agentId}/query`, { method: 'POST', body: JSON.stringify({ tags: tagList }) });
+  alert(`Found ${results.length} accessible source(s):\n${results.map(s => `- ${s.name} (${s.tags.join(',')})`).join('\n') || 'None'}`);
+}
+
+// ─── Helpers ───
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function fmtTime(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts);
+  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function refreshAll() { loadOverview(); }
+
+// ─── Init ───
+loadOverview();
+</script>
+</body>
+</html>
