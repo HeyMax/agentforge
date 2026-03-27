@@ -16,18 +16,18 @@ def test_dashboard_root(client):
     """Test that / serves the dashboard HTML."""
     r = client.get("/")
     assert r.status_code == 200
-    assert "AgentForge Dashboard" in r.text
+    assert "AgentForge" in r.text
     assert "text/html" in r.headers["content-type"]
 
 
 def test_dashboard_has_nav(client):
-    """Test that dashboard contains navigation elements."""
+    """Test that dashboard contains Chinese navigation elements."""
     r = client.get("/")
-    assert "Knowledge" in r.text
-    assert "Permissions" in r.text
-    assert "Approvals" in r.text
-    assert "Audit Log" in r.text
-    assert "Agents" in r.text
+    assert "知识管理" in r.text
+    assert "权限策略" in r.text
+    assert "审批中心" in r.text
+    assert "审计日志" in r.text
+    assert "Agent管理" in r.text
 
 
 def test_dashboard_has_api_calls(client):
@@ -41,4 +41,4 @@ def test_static_file_served(client):
     """Test that static files are accessible."""
     r = client.get("/static/index.html")
     assert r.status_code == 200
-    assert "AgentForge Dashboard" in r.text
+    assert "AgentForge" in r.text
